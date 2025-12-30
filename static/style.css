@@ -15,8 +15,6 @@ body {
     padding: 20px;
     border-radius: 12px;
     box-shadow: 0 8px 20px rgba(0,0,0,0.3);
-    width: 90%;
-    max-width: 800px;
 
     /* Fade-in animation */
     opacity: 0;
@@ -47,6 +45,56 @@ button {
 button:hover {
     transform: translateY(-3px) scale(1.05);
     box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+}
+
+/* ----------------------- Animated Budget Button ----------------------- */
+.budget-btn {
+    background: linear-gradient(45deg, #ff7f50, #ff6347);
+    color: white;
+    font-weight: bold;
+    border-radius: 8px;
+    padding: 10px 25px;
+    font-size: 16px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+    cursor: pointer;
+    transition: transform 0.3s, box-shadow 0.3s;
+    animation: pulse 2s infinite;
+}
+
+.budget-btn:hover {
+    transform: scale(1.1);
+    box-shadow: 0 6px 10px rgba(0,0,0,0.3);
+}
+
+@keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(255, 127, 80, 0.7); }
+    70% { box-shadow: 0 0 0 10px rgba(255, 127, 80, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(255, 127, 80, 0); }
+}
+
+/* ----------------------- Progress Bar ----------------------- */
+.progress-container {
+    width: 100%;
+    background-color: #e0e0e0;
+    border-radius: 5px;
+    margin-top: 5px;
+    height: 25px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    height: 25px;
+    border-radius: 5px;
+    text-align: center;
+    color: white;
+    line-height: 25px;
+    width: 0;
+    animation: fillBar 1s forwards;
+}
+
+@keyframes fillBar {
+    from { width: 0; }
+    to { width: 100%; }
 }
 
 /* ----------------------- Input Fields ----------------------- */
@@ -126,6 +174,7 @@ img {
         height: auto !important;
     }
 }
+
 /* ----------------------- Canvas Elements ----------------------- */
 canvas {   
     margin-top: 20px;

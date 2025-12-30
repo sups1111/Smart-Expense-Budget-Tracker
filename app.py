@@ -10,11 +10,13 @@ app.secret_key = "supersecretkey123"
 def init_db():
     conn = sqlite3.connect("database.db")
     c = conn.cursor()
-    # Users table
+    # Users table with budget column
     c.execute('''CREATE TABLE IF NOT EXISTS users (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         username TEXT UNIQUE NOT NULL,
-        password TEXT NOT NULL)''')
+        password TEXT NOT NULL,
+        budget REAL DEFAULT 1000
+    )''')
     # Expenses table
     c.execute('''CREATE TABLE IF NOT EXISTS expenses (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -22,7 +24,8 @@ def init_db():
         category TEXT,
         date TEXT,
         user_id INTEGER,
-        FOREIGN KEY(user_id) REFERENCES users(id))''')
+        FOREIGN KEY(user_id) REFERENCES users(id)
+    )''')
     conn.commit()
     conn.close()
 
@@ -73,20 +76,26 @@ def logout():
     session.clear()
     return redirect("/login")
 
+# Dashboard with dynamic budget
 @app.route("/dashboard")
 def dashboard():
     if "user_id" not in session:
         return redirect("/login")
+    
     user_id = session["user_id"]
     conn = sqlite3.connect("database.db")
     c = conn.cursor()
+    
+    # Fetch expenses
     c.execute("SELECT * FROM expenses WHERE user_id=? ORDER BY date DESC", (user_id,))
     expenses = c.fetchall()
+    
     # Category-wise chart
     c.execute("SELECT category, SUM(amount) FROM expenses WHERE user_id=? GROUP BY category", (user_id,))
     category_data = c.fetchall()
     categories = [row[0] for row in category_data]
     category_amounts = [row[1] for row in category_data]
+    
     # Monthly chart
     monthly_amounts = [0]*12
     for exp in expenses:
@@ -96,15 +105,49 @@ def dashboard():
         except:
             continue
     months = list(range(1,13))
+    
+    # Fetch user's budget
+    c.execute("SELECT budget FROM users WHERE id=?", (user_id,))
+    monthly_budget = c.fetchone()[0]
+    
     conn.close()
+    
     # Budget alert
-    monthly_budget = 1000
     total_spent = sum([exp[1] for exp in expenses])
     budget_exceeded = total_spent > monthly_budget
-    return render_template("dashboard.html", expenses=expenses,
-                           categories=categories, category_amounts=category_amounts,
-                           months=months, monthly_amounts=monthly_amounts,
-                           username=session["username"], budget_exceeded=budget_exceeded)
+    
+    return render_template("dashboard.html",
+                           expenses=expenses,
+                           categories=categories,
+                           category_amounts=category_amounts,
+                           months=months,
+                           monthly_amounts=monthly_amounts,
+                           username=session["username"],
+                           budget_exceeded=budget_exceeded,
+                           monthly_budget=monthly_budget)
+
+@app.route("/set-budget", methods=["GET", "POST"])
+def set_budget():
+    if "user_id" not in session:
+        return redirect("/login")
+    if request.method == "POST":
+        new_budget = request.form["budget"]
+        conn = sqlite3.connect("database.db")
+        c = conn.cursor()
+        c.execute("UPDATE users SET budget=? WHERE id=?", (new_budget, session["user_id"]))
+        conn.commit()
+        conn.close()
+        flash("Budget updated successfully!", "success")
+        return redirect("/dashboard")
+    
+    # Get current budget
+    conn = sqlite3.connect("database.db")
+    c = conn.cursor()
+    c.execute("SELECT budget FROM users WHERE id=?", (session["user_id"],))
+    current_budget = c.fetchone()[0]
+    conn.close()
+    
+    return render_template("set_budget.html", current_budget=current_budget)
 
 @app.route("/add-expense", methods=["GET","POST"])
 def add_expense():
@@ -117,7 +160,8 @@ def add_expense():
         user_id = session["user_id"]
         conn = sqlite3.connect("database.db")
         c = conn.cursor()
-        c.execute("INSERT INTO expenses (amount, category, date, user_id) VALUES (?, ?, ?, ?)", (amount, category, date, user_id))
+        c.execute("INSERT INTO expenses (amount, category, date, user_id) VALUES (?, ?, ?, ?)",
+                  (amount, category, date, user_id))
         conn.commit()
         conn.close()
         return redirect("/dashboard")
@@ -133,7 +177,8 @@ def edit_expense(id):
         amount = request.form["amount"]
         category = request.form["category"]
         date = request.form["date"]
-        c.execute("UPDATE expenses SET amount=?, category=?, date=? WHERE id=? AND user_id=?", (amount, category, date, id, session["user_id"]))
+        c.execute("UPDATE expenses SET amount=?, category=?, date=? WHERE id=? AND user_id=?",
+                  (amount, category, date, id, session["user_id"]))
         conn.commit()
         conn.close()
         return redirect("/dashboard")
