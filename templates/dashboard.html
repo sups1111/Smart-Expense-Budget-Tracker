@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard - Smart Expense Tracker</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="card">
+        <h1>Welcome, {{ username }}</h1>
+        <a href="/logout"><button>Logout</button></a>
+        <a href="/add-expense"><button>Add Expense</button></a>
+        <a href="/export"><button>Export CSV</button></a>
+
+        {% if budget_exceeded %}
+            <div style="color:red; font-weight:bold; margin-top:10px;">
+                Alert! You have exceeded your monthly budget!
+            </div>
+        {% endif %}
+
+        <h2>Your Expenses</h2>
+        <table>
+            <tr>
+                <th>Amount</th>
+                <th>Category</th>
+                <th>Date</th>
+                <th>Actions</th>
+            </tr>
+            {% for expense in expenses %}
+            <tr>
+                <td>{{ expense[1] }}</td>
+                <td>{{ expense[2] }}</td>
+                <td>{{ expense[3] }}</td>
+                <td>
+                    <a href="/edit-expense/{{ expense[0] }}"><button>Edit</button></a>
+                    <a href="/delete-expense/{{ expense[0] }}"><button>Delete</button></a>
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+
+        <h2>Category-wise Spending</h2>
+        <canvas id="categoryChart" width="400" height="200"></canvas>
+
+        <h2>Monthly Spending</h2>
+        <canvas id="monthlyChart" width="400" height="200"></canvas>
+    </div>
+
+<script>
+    const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+    const categoryChart = new Chart(categoryCtx, {
+        type: 'pie',
+        data: {
+            labels: {{ categories|tojson }},
+            datasets: [{
+                label: 'Spending',
+                data: {{ category_amounts|tojson }},
+                backgroundColor: ['#6f4e37','#d2b48c','#c49e7c','#a0522d','#deb887']
+            }]
+        }
+    });
+
+    const monthlyCtx = document.getElementById('monthlyChart').getContext('2d');
+    const monthlyChart = new Chart(monthlyCtx, {
+        type: 'bar',
+        data: {
+            labels: {{ months|tojson }},
+            datasets: [{
+                label: 'Monthly Spending',
+                data: {{ monthly_amounts|tojson }},
+                backgroundColor: '#d2b48c'
+            }]
+        }
+    });
+</script>
+
+</body>
+</html>
