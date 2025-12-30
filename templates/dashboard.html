@@ -1,3 +1,4 @@
+<!--eslint-disable-next-line -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -18,35 +19,28 @@
         <a href="/set-budget"><button class="budget-btn">Set Budget</button></a>
     </div>
 
-    <!-- ================= Budget Summary Cards ================= -->
-    <div class="budget-cards">
+    <!-- ================= Budget Cards ================= -->
+    <div class="budget-cards"
+         data-budget="{{ monthly_budget }}"
+         data-spent="{{ monthly_amounts | sum }}"
+         data-exceeded="{{ 'true' if budget_exceeded else 'false' }}">
+
         <div class="budget-card budget">
             <h3>Monthly Budget</h3>
-            <p>₹ {{ monthly_budget }}</p>
+            <p class="count" data-target="{{ monthly_budget }}">0</p>
         </div>
 
         <div class="budget-card spent">
             <h3>Total Spent</h3>
-            <p>₹ {{ monthly_amounts | sum }}</p>
+            <p class="count" data-target="{{ monthly_amounts | sum }}">0</p>
         </div>
 
         <div class="budget-card remaining">
             <h3>Remaining</h3>
-            <p>
-                ₹ {{ monthly_budget - (monthly_amounts | sum) if monthly_budget - (monthly_amounts | sum) > 0 else 0 }}
+            <p class="count"
+               data-target="{{ monthly_budget - (monthly_amounts | sum) if monthly_budget - (monthly_amounts | sum) > 0 else 0 }}">
+               0
             </p>
-        </div>
-    </div>
-
-    <!-- ================= Progress Bar ================= -->
-    {% set percent = ((monthly_amounts | sum) / monthly_budget * 100) if monthly_budget > 0 else 0 %}
-    <div class="progress-container">
-        <div class="progress-bar 
-            {% if percent < 70 %}safe
-            {% elif percent < 100 %}warning
-            {% else %}danger
-            {% endif %}"
-            style="width: {{ percent if percent <= 100 else 100 }}%">
         </div>
     </div>
 
@@ -56,7 +50,7 @@
         </div>
     {% endif %}
 
-    <!-- ================= Expenses Table ================= -->
+    <!-- ================= Expenses ================= -->
     <h2>Your Expenses</h2>
     <table>
         <tr>
@@ -78,7 +72,6 @@
         {% endfor %}
     </table>
 
-    <!-- ================= Charts ================= -->
     <h2>Category-wise Spending</h2>
     <canvas id="categoryChart"></canvas>
 
@@ -86,19 +79,50 @@
     <canvas id="monthlyChart"></canvas>
 </div>
 
+<!-- ================= Confetti ================= -->
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
 <script>
-const categoryChart = new Chart(document.getElementById('categoryChart'), {
+/* ===== Animated Counting ===== */
+document.querySelectorAll('.count').forEach(counter => {
+    const target = +counter.dataset.target;
+    let current = 0;
+    const step = Math.max(1, Math.floor(target / 80));
+
+    const interval = setInterval(() => {
+        current += step;
+        if (current >= target) {
+            counter.innerText = target;
+            clearInterval(interval);
+        } else {
+            counter.innerText = current;
+        }
+    }, 20);
+});
+
+/* ===== Confetti if under budget ===== */
+const budgetBox = document.querySelector('.budget-cards');
+if (budgetBox.dataset.exceeded === "false") {
+    confetti({
+        particleCount: 150,
+        spread: 80,
+        origin: { y: 0.6 }
+    });
+}
+
+/* ===== Charts ===== */
+new Chart(document.getElementById('categoryChart'), {
     type: 'pie',
     data: {
         labels: {{ categories | tojson }},
         datasets: [{
             data: {{ category_amounts | tojson }},
-            backgroundColor: ['#6f4e37','#d2b48c','#c49e7c','#a0522d','#deb887','#8b4513']
+            backgroundColor: ['#6f4e37','#d2b48c','#c49e7c','#a0522d','#deb887']
         }]
     }
 });
 
-const monthlyChart = new Chart(document.getElementById('monthlyChart'), {
+new Chart(document.getElementById('monthlyChart'), {
     type: 'bar',
     data: {
         labels: {{ months | tojson }},
@@ -109,9 +133,7 @@ const monthlyChart = new Chart(document.getElementById('monthlyChart'), {
         }]
     },
     options: {
-        scales: {
-            y: { beginAtZero: true }
-        }
+        scales: { y: { beginAtZero: true } }
     }
 });
 </script>
